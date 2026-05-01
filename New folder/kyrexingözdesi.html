@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Duru - Sadece Sen</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Montserrat:wght@300&display=swap');
+        
+        body, html {
+            margin: 0; padding: 0; width: 100%; height: 100%;
+            background-color: #050505; color: white;
+            font-family: 'Montserrat', sans-serif;
+            overflow: hidden; cursor: crosshair;
+        }
+
+        canvas { 
+            display: block; position: absolute; top: 0; left: 0; z-index: 1; 
+        }
+
+        .content {
+            position: absolute; top: 50%; left: 50%;
+            transform: translate(-50%, -50%); z-index: 10;
+            text-align: center; width: 100%;
+            pointer-events: none; /* Mouse arka planla etkileşime girebilsin diye */
+        }
+
+        h1 {
+            font-family: 'Cinzel', serif; font-size: 8vw; margin: 0;
+            letter-spacing: 20px; text-transform: uppercase;
+            background: linear-gradient(45deg, #ff0055, #ff0000, #ff5500);
+            -webkit-background-clip: text; color: transparent;
+            text-shadow: 0 0 30px rgba(255, 0, 85, 0.5);
+            animation: glow 2s ease-in-out infinite alternate;
+        }
+
+        @keyframes glow {
+            from { text-shadow: 0 0 20px #ff0055, 0 0 30px #ff0000; }
+            to { text-shadow: 0 0 50px #ff0055, 0 0 70px #ff0000; }
+        }
+
+        .subtitle {
+            font-size: 1.5rem; font-weight: 300; letter-spacing: 5px;
+            margin-top: 10px; height: 30px;
+            color: #ccc;
+        }
+
+        .btn {
+            pointer-events: auto; /* Buton tıklanabilir olmalı */
+            margin-top: 50px; padding: 15px 50px;
+            font-size: 1.2rem; font-family: 'Cinzel', serif;
+            color: #fff; background: rgba(255, 0, 85, 0.1);
+            border: 2px solid #ff0055; border-radius: 50px;
+            cursor: pointer; transition: all 0.3s ease;
+            box-shadow: 0 0 15px rgba(255, 0, 85, 0.3);
+            opacity: 0; animation: fadeInUp 1s forwards 3s;
+            backdrop-filter: blur(5px);
+        }
+
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .btn:hover {
+            background: #ff0055; box-shadow: 0 0 40px rgba(255, 0, 85, 0.8);
+            transform: scale(1.05); letter-spacing: 2px;
+        }
+
+        /* Gizli Mesaj Kutusu */
+        .modal {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.85); z-index: 20;
+            display: flex; justify-content: center; align-items: center;
+            opacity: 0; visibility: hidden; transition: 0.4s ease;
+            backdrop-filter: blur(10px);
+        }
+
+        .modal.active { opacity: 1; visibility: visible; }
+
+        .modal-content {
+            background: linear-gradient(145deg, #1a0008, #0a0003);
+            padding: 60px 40px; border-radius: 15px;
+            border: 1px solid rgba(255, 0, 85, 0.3); 
+            box-shadow: 0 0 60px rgba(255, 0, 85, 0.4);
+            text-align: center; max-width: 600px; position: relative;
+            transform: scale(0.8); transition: 0.4s ease;
+        }
+
+        .modal.active .modal-content { transform: scale(1); }
+
+        .modal-content p { font-size: 1.3rem; line-height: 1.8; color: #eee; font-family: 'Montserrat', sans-serif;}
+        
+        .close-btn {
+            position: absolute; top: 15px; right: 20px; font-size: 25px;
+            color: #ff0055; cursor: pointer; transition: 0.3s;
+        }
+        .close-btn:hover { color: #fff; transform: rotate(90deg); }
+    </style>
+</head>
+<body>
+
+    <!-- İnteraktif Arka Plan -->
+    <canvas id="canvas"></canvas>
+
+    <!-- Ana İçerik -->
+    <div class="content">
+        <h1>DURU</h1>
+        <div class="subtitle" id="typewriter"></div>
+        <button class="btn" onclick="openModal()">Sırrı Çöz</button>
+    </div>
+
+    <!-- Tıklanınca Açılan Gizli Mesaj -->
+    <div class="modal" id="messageModal">
+        <div class="modal-content">
+            <span class="close-btn" onclick="closeModal()">✖</span>
+            <h2 style="color: #ff0055; font-family: 'Cinzel', serif; letter-spacing: 3px; margin-bottom: 20px;">Senin İçin...</h2>
+            <p>Seninle olmak, kusursuz yazılmış bir kodun hatasız çalışması gibi. Gözlerine baktığımda sadece seni değil, bütün bir evreni görüyorum. <br><br> <i>()</i></p>
+        </div>
+    </div>
+
+    <script>
+        // --- Daktilo (Typewriter) Efekti ---
+        const text = "Senin için baştan yaratılan bir dünya...";
+        let i = 0;
+        function typeWriter() {
+            if (i < text.length) {
+                document.getElementById("typewriter").innerHTML += text.charAt(i);
+                i++;
+                setTimeout(typeWriter, 70);
+            }
+        }
+        setTimeout(typeWriter, 1000); // 1 saniye sonra yazmaya başlar
+
+        // --- Mesaj Kutusu Kontrolü ---
+        function openModal() { document.getElementById('messageModal').classList.add('active'); }
+        function closeModal() { document.getElementById('messageModal').classList.remove('active'); }
+
+        // --- Mouse'a Duyarlı Canvas Parçacık Sistemi ---
+        const canvas = document.getElementById("canvas");
+        const ctx = canvas.getContext("2d");
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        let particlesArray = [];
+        let mouse = { x: null, y: null, radius: 120 }; // Etkileşim alanı
+
+        window.addEventListener('mousemove', function(event) {
+            mouse.x = event.x; mouse.y = event.y;
+        });
+
+        class Particle {
+            constructor(x, y, directionX, directionY, size, color) {
+                this.x = x; this.y = y;
+                this.directionX = directionX; this.directionY = directionY;
+                this.size = size; this.color = color;
+            }
+            draw() {
+                ctx.beginPath(); ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2, false);
+                ctx.fillStyle = this.color; ctx.fill();
+            }
+            update() {
+                if (this.x > canvas.width || this.x < 0) this.directionX = -this.directionX;
+                if (this.y > canvas.height || this.y < 0) this.directionY = -this.directionY;
+
+                // Mouse itme efekti
+                let dx = mouse.x - this.x; let dy = mouse.y - this.y;
+                let distance = Math.sqrt(dx*dx + dy*dy);
+                if (distance < mouse.radius + this.size) {
+                    if (mouse.x < this.x && this.x < canvas.width - this.size * 10) this.x += 3;
+                    if (mouse.x > this.x && this.x > this.size * 10) this.x -= 3;
+                    if (mouse.y < this.y && this.y < canvas.height - this.size * 10) this.y += 3;
+                    if (mouse.y > this.y && this.y > this.size * 10) this.y -= 3;
+                }
+                this.x += this.directionX; this.y += this.directionY;
+                this.draw();
+            }
+        }
+
+        function init() {
+            particlesArray = [];
+            let numberOfParticles = (canvas.height * canvas.width) / 8000;
+            for (let i = 0; i < numberOfParticles; i++) {
+                let size = (Math.random() * 2) + 1;
+                let x = (Math.random() * ((innerWidth - size * 2) - (size * 2)) + size * 2);
+                let y = (Math.random() * ((innerHeight - size * 2) - (size * 2)) + size * 2);
+                let directionX = (Math.random() * 1.5) - 0.75;
+                let directionY = (Math.random() * 1.5) - 0.75;
+                particlesArray.push(new Particle(x, y, directionX, directionY, size, '#ff0055'));
+            }
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            ctx.clearRect(0, 0, innerWidth, innerHeight);
+            for (let i = 0; i < particlesArray.length; i++) {
+                particlesArray[i].update();
+            }
+            connect();
+        }
+
+        // Parçacıkları birbirine bağlayan çizgiler
+        function connect() {
+            let opacityValue = 1;
+            for (let a = 0; a < particlesArray.length; a++) {
+                for (let b = a; b < particlesArray.length; b++) {
+                    let distance = ((particlesArray[a].x - particlesArray[b].x) * (particlesArray[a].x - particlesArray[b].x)) + 
+                                   ((particlesArray[a].y - particlesArray[b].y) * (particlesArray[a].y - particlesArray[b].y));
+                    if (distance < (canvas.width / 7) * (canvas.height / 7)) {
+                        opacityValue = 1 - (distance / 15000);
+                        ctx.strokeStyle = 'rgba(255, 0, 85,' + opacityValue + ')';
+                        ctx.lineWidth = 1;
+                        ctx.beginPath();
+                        ctx.moveTo(particlesArray[a].x, particlesArray[a].y);
+                        ctx.lineTo(particlesArray[b].x, particlesArray[b].y);
+                        ctx.stroke();
+                    }
+                }
+            }
+        }
+
+        window.addEventListener('resize', function() {
+            canvas.width = innerWidth; canvas.height = innerHeight;
+            init();
+        });
+
+        window.addEventListener('mouseout', function() {
+            mouse.x = undefined; mouse.y = undefined;
+        });
+
+        init(); animate();
+    </script>
+</body>
+</html>
